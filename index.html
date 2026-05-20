@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liquid Glass UI - Localized Hover</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      scroll-behavior: smooth;
+    }
+
+    :root {
+      --bg: #050608;
+      --glass: rgba(255,255,255,0.07);
+      --border: rgba(255,255,255,0.1);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: white;
+      overflow-x: hidden;
+      cursor: auto;
+      transition: background-color .45s ease, color .45s ease;
+      
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ccmp", "liga", "calt";
+    }
+
+    ::selection {
+      background: rgba(103,232,249,0.25);
+    }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      opacity: .03;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(255,255,255,.4) 1px, transparent 1px);
+      background-size: 4px 4px;
+      z-index: 999;
+      will-change: opacity;
+    }
+
+    .theme-transition {
+      position: fixed;
+      inset: 0;
+      z-index: 4000;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at center, rgba(255,255,255,.12), transparent 65%);
+      will-change: opacity;
+    }
+
+    .theme-transition.light {
+      background: radial-gradient(circle at center, rgba(255,255,255,.45), transparent 70%);
+    }
+
+    .mesh-bg {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      z-index: -1;
+      background:
+      radial-gradient(circle at top left, rgba(34,211,238,.18), transparent 25%),
+      radial-gradient(circle at top right, rgba(96,165,250,.14), transparent 25%),
+      radial-gradient(circle at bottom center, rgba(255,255,255,.08), transparent 30%),
+      linear-gradient(to bottom, #050608, #090d12);
+      transition: background 1s cubic-bezier(.16,1,.3,1);
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      animation: float 10s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    .blob:nth-child(1) {
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(circle, rgba(34,211,238,.15) 0%, transparent 60%);
+      top: -10%;
+      left: -10%;
+    }
+
+    .blob:nth-child(2) {
+      width: 1000px;
+      height: 1000px;
+      background: radial-gradient(circle, rgba(59,130,246,.12) 0%, transparent 60%);
+      top: -10%;
+      right: -15%;
+      animation-delay: 1.2s;
+    }
+
+    .blob:nth-child(3) {
+      width: 700px;
+      height: 700px;
+      background: radial-gradient(circle, rgba(255,255,255,.06) 0%, transparent 60%);
+      bottom: -15%;
+      left: 20%;
+      animation-delay: 2.4s;
+    }
+
+    @keyframes float {
+      0%,100% { transform: translate3d(0,0,0) scale(1); }
+      50% { transform: translate3d(0,-18px,0) scale(1.05); }
+    }
+
+    .glass {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(30px);
+      box-shadow:
+      0 0 0 1px rgba(255,255,255,.03),
+      0 20px 80px rgba(0,0,0,.4),
+      inset 0 1px 0 rgba(255,255,255,.08);
+      position: relative;
+      overflow: hidden;
+      transform-origin: center;
+      transform: translateZ(0);
+      backface-visibility: hidden;
+      perspective: 1000px;
+      transform-style: preserve-3d;
+    }
+
+    .glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at var(--x,50%) var(--y,50%), rgba(255,255,255,.18), transparent 25%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .22s ease;
+      will-change: opacity;
+    }
+    
+    .glass:hover::before {
+      opacity: 1;
+    }
+
+    .segment {
+      transition: transform .32s cubic-bezier(.16,1,.3,1), 
+                  box-shadow .35s ease-out, 
+                  border-color .32s cubic-bezier(.16,1,.3,1);
+      will-change: transform;
+      border: 1px solid transparent;
+      position: relative;
+    }
+
+    .segment.is-active {
+      transform: scale(1.012);
+      border-color: rgba(255,255,255,.12);
+      box-shadow:
+      0 0 0 1px rgba(255,255,255,.05),
+      0 0 40px rgba(255,255,255,.04),
+      0 0 80px rgba(103,232,249,.06);
+    }
+
+    .liquid-hover {
+      transition: transform .28s cubic-bezier(.16,1,.3,1), border-color .28s cubic-bezier(.16,1,.3,1);
+    }
+
+    .liquid-hover:hover {
+      transform: translateY(-4px) scale(1.01);
+      border-color: rgba(255,255,255,.14);
+    }
+
+    .premium-btn {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .premium-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent, rgba(255,255,255,.3), transparent);
+      transform: translateX(-120%);
+      opacity: 0;
+    }
+
+    .premium-btn.shine::before {
+      opacity: 1;
+      animation: shine 700ms ease-out;
+    }
+
+    @keyframes shine {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(120%); }
+    }
+
+    .hero-title, .follow-title {
+      will-change: transform;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform-style: preserve-3d;
+    }
+
+    .hero-title {
+      line-height: .92;
+      letter-spacing: -.06em;
+    }
+
+    .gradient-text {
+      background: linear-gradient(to bottom, #ffffff 30%, rgba(255,255,255,0.55) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      background: #050608;
+      z-index: 5000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    .loading-orb {
+      width: 120px;
+      height: 120px;
+      border-radius: 999px;
+      background: radial-gradient(circle at top left, white, rgba(34,211,238,.8));
+      box-shadow: 0 0 120px rgba(34,211,238,.5), inset 0 0 40px rgba(255,255,255,.6);
+      animation: pulse 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    .showcase-scroll {
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .showcase-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .liquid-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .liquid-switch input {
+      display: none;
+    }
+
+    .liquid-track {
+      position: relative;
+      width: 92px;
+      height: 52px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(30px);
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 10px 40px rgba(0,0,0,.28), 0 0 50px rgba(103,232,249,.05);
+      transition: background .6s cubic-bezier(.16,1,.3,1), box-shadow .6s cubic-bezier(.16,1,.3,1), border-color .6s cubic-bezier(.16,1,.3,1);
+    }
+
+    .liquid-highlight {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.2), transparent 35%), radial-gradient(circle at 70% 70%, rgba(34,211,238,.16), transparent 40%);
+      opacity: .85;
+      transition: opacity .45s ease;
+    }
+
+    .liquid-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.75));
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.55), 0 8px 25px rgba(0,0,0,.22), 0 0 30px rgba(255,255,255,.08);
+      transition: transform .65s cubic-bezier(.16,1,.2,1), background .5s cubic-bezier(.16,1,.3,1), box-shadow .5s cubic-bezier(.16,1,.3,1);
+      overflow: hidden;
+      will-change: transform;
+    }
+
+    .thumb-gloss {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.95), transparent 40%), linear-gradient(180deg, rgba(255,255,255,.4), transparent);
+      opacity: .9;
+    }
+
+    .liquid-track::before {
+      content: '';
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(255,255,255,.16), transparent 70%);
+      top: 50%;
+      left: 10%;
+      transform: translate(-50%, -50%);
+      filter: blur(10px);
+      transition: left .7s cubic-bezier(.16,1,.2,1), opacity .4s ease;
+      opacity: .7;
+      will-change: left, opacity;
+    }
+
+    .liquid-switch input:checked + .liquid-track {
+      background: linear-gradient(180deg, rgba(34,211,238,.4), rgba(34,211,238,.15));
+      border-color: rgba(255,255,255,.18);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 50px rgba(34,211,238,.16), 0 0 80px rgba(34,211,238,.08);
+    }
+
+    .liquid-switch input:checked + .liquid-track .liquid-thumb {
+      transform: translateX(40px);
+      background: linear-gradient(180deg, rgba(255,255,255,1), rgba(255,255,255,.82));
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.55), 0 10px 30px rgba(34,211,238,.18), 0 0 40px rgba(255,255,255,.1);
+    }
+
+    .liquid-switch input:checked + .liquid-track::before {
+      left: 88%;
+      opacity: 1;
+    }
+
+    /* Light Mode */
+    body.light-mode { background: #eef4fa; color: #0f172a; }
+    body.light-mode .mesh-bg {
+      background:
+      radial-gradient(circle at top left, rgba(34,211,238,.16), transparent 25%),
+      radial-gradient(circle at top right, rgba(96,165,250,.12), transparent 25%),
+      radial-gradient(circle at bottom center, rgba(255,255,255,.55), transparent 35%),
+      linear-gradient(to bottom, #f8fbff, #dfeaf5);
+    }
+    body.light-mode .glass {
+      background: rgba(255,255,255,.42);
+      border: 1px solid rgba(255,255,255,.45);
+      box-shadow: 0 0 0 1px rgba(255,255,255,.4), 0 20px 80px rgba(148,163,184,.18), inset 0 1px 0 rgba(255,255,255,.55);
+    }
+    body.light-mode p, body.light-mode a, body.light-mode span { color: rgba(15,23,42,.7) !important; }
+    body.light-mode .gradient-text {
+      background: linear-gradient(to bottom, #0f172a, rgba(15,23,42,.55));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    body.light-mode .hero-title, body.light-mode h1, body.light-mode h2, body.light-mode h3 { color: #0f172a; }
+    body.light-mode .loading-screen { background: #eef4fa; }
+
+    @media(max-width: 768px) {
+      .hero-title { font-size: 4rem !important; }
+    }
+  </style>
+</head>
+<body class="dark-mode">
+
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-orb"></div>
+    <div class="text-center">
+      <p class="uppercase tracking-[0.5em] text-white/40 text-xs font-medium">Loading Interface</p>
+      <h1 class="text-2xl font-semibold mt-3 tracking-tight">Liquid Glass System</h1>
+    </div>
+  </div>
+
+  <div class="theme-transition" id="themeTransition"></div>
+
+  <div class="mesh-bg">
+    <div class="blob"></div>
+    <div class="blob"></div>
+    <div class="blob"></div>
+  </div>
+
+  <div class="noise"></div>
+
+  <header class="fixed top-0 left-0 w-full z-50 px-4 py-4 pointer-events-none">
+    <!-- Navbar dibuat segment agar hover text/3D cuma jalan kalau kena navbar -->
+    <nav class="glass max-w-7xl mx-auto rounded-full px-6 py-4 flex items-center justify-between segment js-segment pointer-events-auto">
+      <div class="flex items-center gap-4">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-white to-cyan-300 shadow-[0_0_40px_rgba(34,211,238,.45)]"></div>
+        <div>
+          <h1 class="font-bold tracking-[0.3em] text-sm follow-title">LIQUID</h1>
+          <p class="text-[10px] uppercase tracking-[0.35em] text-white/45 font-medium">future interface</p>
+        </div>
+      </div>
+
+      <div class="hidden md:flex items-center gap-8 text-sm font-medium text-white/70">
+        <a href="#features" class="hover:text-white transition">Features</a>
+        <a href="#showcase" class="hover:text-white transition">Showcase</a>
+        <a href="#stats" class="hover:text-white transition">Stats</a>
+      </div>
+
+      <button class="premium-btn glass px-6 py-3 rounded-full text-sm font-medium text-white/90 liquid-hover btn-shine">
+        Request Demo
+      </button>
+    </nav>
+  </header>
+
+  <main class="relative z-10">
+    <!-- Class .segment DIHAPUS dari section utama ini -->
+    <section class="min-h-screen flex items-center px-6 md:px-10 pt-32">
+      <div class="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center w-full">
+        
+        <!-- Class .segment DIPINDAH ke div pembungkus teks (localized) -->
+        <div class="segment js-segment p-4 -ml-4 rounded-3xl">
+          <div class="glass inline-flex items-center gap-3 rounded-full px-5 py-3 mb-8 text-xs font-semibold uppercase tracking-[0.4em] text-white/60 follow-title">
+            <div class="w-2 h-2 rounded-full bg-cyan-300 shadow-[0_0_20px_rgba(34,211,238,.9)]"></div>
+            futuristic liquid system
+          </div>
+
+          <h1 class="hero-title gradient-text text-[7rem] font-bold max-w-5xl follow-title">
+            Ultra premium liquid glass interface.
+          </h1>
+
+          <p class="mt-8 text-white/60 text-lg font-normal leading-8 max-w-2xl follow-title">
+            A cinematic futuristic experience inspired by Apple visionOS, Linear, and luxury startup aesthetics with immersive liquid motion design.
+          </p>
+
+          <div class="mt-10 flex flex-wrap gap-4 items-center">
+            <button class="premium-btn glass liquid-hover px-8 py-4 rounded-full text-white font-semibold btn-shine">
+              Enter Experience
+            </button>
+
+            <button class="glass liquid-hover px-8 py-4 rounded-full text-white/80 font-medium btn-shine">
+              View Showcase
+            </button>
+
+            <label class="liquid-switch">
+              <input type="checkbox" id="themeToggle" checked>
+              <span class="liquid-track">
+                <span class="liquid-highlight"></span>
+                <span class="liquid-thumb">
+                  <span class="thumb-gloss"></span>
+                </span>
+              </span>
+            </label>
+
+            <span id="themeLabel" class="text-sm text-white/60 ml-2 tracking-wide font-medium">
+              Dark Mode
+            </span>
+          </div>
+        </div>
+
+        <div class="relative">
+          <div class="glass liquid-hover rounded-[40px] p-6 md:p-8 segment js-segment">
+            <div class="flex items-center justify-between border-b border-white/10 pb-5">
+              <div>
+                <p class="uppercase tracking-[0.4em] text-xs text-white/40 font-medium">Live Interface</p>
+                <h2 class="text-2xl font-bold mt-3 tracking-tight follow-title">Liquid Control Surface</h2>
+              </div>
+              <div class="flex items-center gap-2 text-sm font-medium text-white/60">
+                <div class="w-2 h-2 rounded-full bg-cyan-300"></div>
+                Active
+              </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-4 mt-6">
+              <div class="glass rounded-[28px] p-5 liquid-hover segment js-segment">
+                <p class="uppercase text-xs tracking-[0.35em] text-white/40 font-medium">Dynamic Island</p>
+                <div class="mt-6 rounded-full bg-black/40 border border-white/10 px-4 py-3 text-sm font-normal text-white/80 follow-title">
+                  Soft orbital lighting follows cursor.
+                </div>
+              </div>
+
+              <div class="glass rounded-[28px] p-5 liquid-hover segment js-segment bg-gradient-to-br from-white/10 to-cyan-400/10">
+                <p class="uppercase text-xs tracking-[0.35em] text-white/40 font-medium">Glass Strength</p>
+                <h2 class="text-5xl font-bold mt-6 tracking-tight follow-title">92%</h2>
+                <p class="text-white/50 text-sm font-medium mt-2 follow-title">premium sheen</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 mt-4">
+              <div class="glass rounded-[24px] p-5 liquid-hover segment js-segment">
+                <h2 class="text-3xl font-bold tracking-tight follow-title">120fps</h2>
+                <p class="text-[11px] uppercase tracking-[0.25em] text-white/40 font-semibold mt-2">Motion</p>
+              </div>
+
+              <div class="glass rounded-[24px] p-5 liquid-hover segment js-segment">
+                <h2 class="text-3xl font-bold tracking-tight follow-title">3D</h2>
+                <p class="text-[11px] uppercase tracking-[0.25em] text-white/40 font-semibold mt-2">Depth</p>
+              </div>
+
+              <div class="glass rounded-[24px] p-5 liquid-hover segment js-segment">
+                <h2 class="text-3xl font-bold tracking-tight follow-title">∞</h2>
+                <p class="text-[11px] uppercase tracking-[0.25em] text-white/40 font-semibold mt-2">Polish</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Class .segment dihapus dari <section> -->
+    <section id="features" class="max-w-7xl mx-auto px-6 md:px-10 py-28">
+      <!-- Diberi class .segment hanya di bungkus text ini -->
+      <div class="mb-14 segment js-segment p-4 -ml-4 rounded-3xl w-max">
+        <p class="uppercase tracking-[0.4em] text-xs text-white/40 font-medium">Features</p>
+        <h2 class="text-5xl font-bold tracking-tight mt-4 max-w-3xl follow-title">
+          Minimal interface with obsessive premium detail.
+        </h2>
+      </div>
+
+      <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-5">
+        <div class="glass liquid-hover rounded-[32px] p-6 segment js-segment">
+          <div class="w-14 h-14 rounded-2xl bg-white/10 border border-white/10 mb-8"></div>
+          <h3 class="text-2xl font-bold tracking-tight follow-title">Liquid Interaction</h3>
+          <p class="text-white/60 font-normal leading-7 mt-4 follow-title">Cursor-based distortion, magnetic hover, and fluid motion.</p>
+        </div>
+
+        <div class="glass liquid-hover rounded-[32px] p-6 segment js-segment">
+          <div class="w-14 h-14 rounded-2xl bg-white/10 border border-white/10 mb-8"></div>
+          <h3 class="text-2xl font-bold tracking-tight follow-title">Glass Depth</h3>
+          <p class="text-white/60 font-normal leading-7 mt-4 follow-title">Frosted reflections and cinematic layered transparency.</p>
+        </div>
+
+        <div class="glass liquid-hover rounded-[32px] p-6 segment js-segment">
+          <div class="w-14 h-14 rounded-2xl bg-white/10 border border-white/10 mb-8"></div>
+          <h3 class="text-2xl font-bold tracking-tight follow-title">Motion System</h3>
+          <p class="text-white/60 font-normal leading-7 mt-4 follow-title">Inertia-based movement with smooth premium easing.</p>
+        </div>
+
+        <div class="glass liquid-hover rounded-[32px] p-6 segment js-segment">
+          <div class="w-14 h-14 rounded-2xl bg-white/10 border border-white/10 mb-8"></div>
+          <h3 class="text-2xl font-bold tracking-tight follow-title">Future Aesthetic</h3>
+          <p class="text-white/60 font-normal leading-7 mt-4 follow-title">Inspired by Apple, visionOS, Linear, and futuristic startups.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Class .segment dihapus dari <section> -->
+    <section id="showcase" class="py-24">
+      <div class="max-w-7xl mx-auto px-6 md:px-10 mb-12 segment js-segment p-4 -ml-4 rounded-3xl w-max">
+        <p class="uppercase tracking-[0.4em] text-xs text-white/40 font-medium">Showcase</p>
+        <h2 class="text-5xl font-bold tracking-tight mt-4 max-w-4xl follow-title">
+          Smooth cinematic scrolling with holographic glass depth.
+        </h2>
+      </div>
+
+      <div class="showcase-scroll pl-6 md:pl-10">
+        <div class="flex gap-5 w-max pr-10">
+          <div class="glass liquid-hover rounded-[36px] p-8 w-[360px] h-[420px] flex flex-col justify-between segment js-segment">
+            <div>
+              <div class="inline-flex px-4 py-2 rounded-full bg-white/10 border border-white/10 text-xs font-semibold uppercase tracking-[0.3em] text-white/50">Interface</div>
+              <h2 class="text-4xl font-bold tracking-tight mt-8 follow-title">Glass orchestration</h2>
+            </div>
+            <div class="h-28 rounded-[28px] bg-gradient-to-br from-white/10 to-cyan-300/20 border border-white/10"></div>
+          </div>
+
+          <div class="glass liquid-hover rounded-[36px] p-8 w-[360px] h-[420px] flex flex-col justify-between segment js-segment">
+            <div>
+              <div class="inline-flex px-4 py-2 rounded-full bg-white/10 border border-white/10 text-xs font-semibold uppercase tracking-[0.3em] text-white/50">Motion</div>
+              <h2 class="text-4xl font-bold tracking-tight mt-8 follow-title">Dynamic glow logic</h2>
+            </div>
+            <div class="h-28 rounded-[28px] bg-gradient-to-br from-white/10 to-blue-400/20 border border-white/10"></div>
+          </div>
+
+          <div class="glass liquid-hover rounded-[36px] p-8 w-[360px] h-[420px] flex flex-col justify-between segment js-segment">
+            <div>
+              <div class="inline-flex px-4 py-2 rounded-full bg-white/10 border border-white/10 text-xs font-semibold uppercase tracking-[0.3em] text-white/50">Luxury</div>
+              <h2 class="text-4xl font-bold tracking-tight mt-8 follow-title">Quiet luxury UI</h2>
+            </div>
+            <div class="h-28 rounded-[28px] bg-gradient-to-br from-white/10 to-white/20 border border-white/10"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Class .segment dihapus dari <section> -->
+    <section id="stats" class="max-w-7xl mx-auto px-6 md:px-10 py-24">
+      <div class="glass rounded-[40px] p-8 md:p-10 segment js-segment">
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <p class="uppercase tracking-[0.4em] text-xs text-white/40 font-medium">Stats</p>
+            <h2 class="text-5xl font-bold tracking-tight mt-4 follow-title">
+              Crafted for obsession-level polish.
+            </h2>
+            <p class="text-white/60 font-normal leading-8 mt-6 max-w-2xl follow-title">
+              Premium motion design, futuristic liquid interactions, cinematic depth, and modern immersive UI systems.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div class="glass liquid-hover rounded-[30px] p-6 segment js-segment">
+              <h2 class="text-5xl font-bold tracking-tight follow-title">120</h2>
+              <p class="uppercase tracking-[0.25em] text-xs text-white/40 font-semibold mt-3">FPS Feel</p>
+            </div>
+            <div class="glass liquid-hover rounded-[30px] p-6 segment js-segment">
+              <h2 class="text-5xl font-bold tracking-tight follow-title">2030</h2>
+              <p class="uppercase tracking-[0.25em] text-xs text-white/40 font-semibold mt-3">Aesthetic</p>
+            </div>
+            <div class="glass liquid-hover rounded-[30px] p-6 segment js-segment">
+              <h2 class="text-5xl font-bold tracking-tight follow-title">3D</h2>
+              <p class="uppercase tracking-[0.25em] text-xs text-white/40 font-semibold mt-3">Depth</p>
+            </div>
+            <div class="glass liquid-hover rounded-[30px] p-6 segment js-segment">
+              <h2 class="text-5xl font-bold tracking-tight follow-title">∞</h2>
+              <p class="uppercase tracking-[0.25em] text-xs text-white/40 font-semibold mt-3">Polish</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-white/10 py-10 px-6 md:px-10">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row gap-6 items-center justify-between segment js-segment p-4 rounded-2xl">
+      <div>
+        <h2 class="tracking-[0.3em] text-sm font-bold follow-title">LIQUID</h2>
+        <p class="text-white/40 text-sm mt-2 font-medium follow-title">futuristic premium glass interface.</p>
+      </div>
+      <div class="flex items-center gap-6 text-sm font-medium text-white/50">
+        <a href="#features">Features</a>
+        <a href="#showcase">Showcase</a>
+        <a href="#stats">Stats</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    gsap.set(".glass", { transformPerspective: 1000 });
+
+    const loadingScreen = document.getElementById('loadingScreen');
+
+    gsap.to('.loading-screen', {
+      opacity: 0,
+      duration: 1,
+      delay: 1.2,
+      ease: 'power3.out',
+      onComplete: () => {
+        loadingScreen.style.display = 'none';
+      }
+    });
+
+    gsap.from('.hero-title', { y: 70, opacity: 0, duration: 1.2, ease: 'power4.out' });
+    gsap.from('.glass', { y: 24, opacity: 0, duration: .9, stagger: .05, ease: 'power3.out' });
+
+    const segments = document.querySelectorAll('.js-segment');
+
+    segments.forEach((segment) => {
+      let active = false;
+      let rect = null; 
+      
+      let targetX = 50, targetY = 50;
+      let currentX = 50, currentY = 50;
+      
+      const followTitles = segment.querySelectorAll('.follow-title');
+      
+      const isGlass = segment.classList.contains('glass');
+      const setRotX = isGlass ? gsap.quickTo(segment, "rotateX", {duration: 0.4, ease: "power3.out"}) : null;
+      const setRotY = isGlass ? gsap.quickTo(segment, "rotateY", {duration: 0.4, ease: "power3.out"}) : null;
+
+      const loop = () => {
+        if (!active) return; 
+        
+        currentX += (targetX - currentX) * 0.22;
+        currentY += (targetY - currentY) * 0.22;
+
+        if(isGlass) {
+          segment.style.setProperty('--x', `${currentX}%`);
+          segment.style.setProperty('--y', `${currentY}%`);
+        }
+
+        if(followTitles.length) {
+            let tx = (currentX - 50) * 0.2; 
+            let ty = (currentY - 50) * 0.16;
+            followTitles.forEach((el) => {
+              el.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+            });
+        }
+
+        requestAnimationFrame(loop);
+      };
+
+      segment.addEventListener('mouseenter', () => {
+        active = true;
+        rect = segment.getBoundingClientRect(); 
+        segment.classList.add('is-active');
+        requestAnimationFrame(loop);
+      });
+
+      segment.addEventListener('mousemove', (e) => {
+        if(!rect) rect = segment.getBoundingClientRect(); 
+        
+        const xRaw = (e.clientX - rect.left) / rect.width;
+        const yRaw = (e.clientY - rect.top) / rect.height;
+
+        targetX = xRaw * 100;
+        targetY = yRaw * 100;
+
+        if(isGlass) {
+            const rotateY = (xRaw - 0.5) * 6.4; 
+            const rotateX = (0.5 - yRaw) * 6.4; 
+            setRotX(rotateX);
+            setRotY(rotateY);
+        }
+      });
+
+      segment.addEventListener('mouseleave', () => {
+        active = false;
+        segment.classList.remove('is-active');
+        rect = null; 
+        
+        if(isGlass) {
+            setRotX(0);
+            setRotY(0);
+        }
+
+        // Pastikan teks ditarik kembali ke tengah (0,0) saat kursor keluar
+        followTitles.forEach((el) => {
+          gsap.to(el, { x: 0, y: 0, duration: 0.6, ease: 'power3.out' });
+        });
+      });
+    });
+
+    const themeToggle = document.getElementById('themeToggle');
+    const transitionLayer = document.getElementById('themeTransition');
+    const body = document.body;
+    const themeLabel = document.getElementById('themeLabel');
+
+    function runThemeTransition(isLight) {
+      transitionLayer.classList.toggle('light', isLight);
+      gsap.killTweensOf(transitionLayer);
+      gsap.set(transitionLayer, { opacity: 0 });
+      gsap.to(transitionLayer, { opacity: 1, duration: 0.18, ease: 'power1.out' });
+      gsap.to(transitionLayer, { opacity: 0, duration: 0.5, delay: 0.12, ease: 'power2.out' });
+    }
+
+    themeToggle.addEventListener('change', () => {
+      if(themeToggle.checked) {
+        runThemeTransition(false);
+        body.classList.remove('light-mode');
+        body.classList.add('dark-mode');
+        themeLabel.textContent = 'Dark Mode';
+      } else {
+        runThemeTransition(true);
+        body.classList.remove('dark-mode');
+        body.classList.add('light-mode');
+        themeLabel.textContent = 'Light Mode';
+      }
+    });
+
+    const shineButtons = document.querySelectorAll('.btn-shine');
+    shineButtons.forEach((btn) => {
+      btn.addEventListener('mouseenter', () => {
+        btn.classList.add('shine');
+        setTimeout(() => btn.classList.remove('shine'), 760);
+      });
+    });
+  </script>
+</body>
+</html>
